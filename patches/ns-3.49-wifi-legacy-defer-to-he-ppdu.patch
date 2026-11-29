@@ -1,0 +1,61 @@
+diff --git a/src/wifi/model/wifi-phy.cc b/src/wifi/model/wifi-phy.cc
+index 448c731..05d4ed1 100644
+--- a/src/wifi/model/wifi-phy.cc
++++ b/src/wifi/model/wifi-phy.cc
+@@ -20,6 +20,7 @@
+ #include "wifi-radio-energy-model.h"
+ #include "wifi-utils.h"
+ 
++#include "ns3/boolean.h"
+ #include "ns3/channel.h"
+ #include "ns3/dsss-phy.h"
+ #include "ns3/eht-phy.h" //also includes OFDM, HT, VHT and HE
+@@ -158,6 +159,15 @@ WifiPhy::GetTypeId()
+                           MakeDoubleAccessor(&WifiPhy::SetCcaSensitivityThreshold,
+                                              &WifiPhy::GetCcaSensitivityThreshold),
+                           MakeDoubleChecker<dBm_u>())
++            .AddAttribute("DeferToUnsupportedPpdu",
++                          "If true, a PPDU whose modulation class is not supported by this "
++                          "PHY (e.g. an HE PPDU received by a VHT PHY) keeps the PHY in CCA "
++                          "BUSY state for the PPDU duration when its power in the primary "
++                          "20 MHz channel is above CcaSensitivity, emulating deferral based "
++                          "on the legacy L-SIG. If false, such a PPDU is treated as noise.",
++                          BooleanValue(false),
++                          MakeBooleanAccessor(&WifiPhy::m_deferToUnsupportedPpdu),
++                          MakeBooleanChecker())
+             .AddAttribute("TxGain",
+                           "Transmission gain (dB).",
+                           DoubleValue(0.0),
+@@ -1997,7 +2007,18 @@ WifiPhy::StartReceivePreamble(Ptr<const WifiPpdu> ppdu,
+         // TODO find a fallback PHY for receiving the PPDU (e.g. 11a for 11ax due to preamble
+         // structure)
+         NS_LOG_DEBUG("Unsupported modulation received (" << modulation << "), consider as noise");
+-        m_interference->Add(ppdu, rxDuration, rxPowersW, GetCurrentFrequencyRange());
++        auto event = m_interference->Add(ppdu, rxDuration, rxPowersW, GetCurrentFrequencyRange());
++        if (m_deferToUnsupportedPpdu && (IsStateIdle() || IsStateCcaBusy()))
++        {
++            const auto p20 =
++                GetBand(MHz_u{20}, GetOperatingChannel().GetPrimaryChannelIndex(MHz_u{20}));
++            if (WToDbm(event->GetRxPower(p20)) >= m_ccaSensitivityThreshold)
++            {
++                NS_LOG_DEBUG("Defer to unsupported PPDU for " << rxDuration.As(Time::US));
++                NotifyCcaBusy(ppdu, rxDuration);
++                return;
++            }
++        }
+         SwitchMaybeToCcaBusy();
+     }
+ }
+diff --git a/src/wifi/model/wifi-phy.h b/src/wifi/model/wifi-phy.h
+index 5bcf1c6..d5b811d 100644
+--- a/src/wifi/model/wifi-phy.h
++++ b/src/wifi/model/wifi-phy.h
+@@ -1665,6 +1665,8 @@ class WIFI_EXPORT WifiPhy : public Object
+     dBm_u m_ccaEdThreshold; //!< Clear channel assessment (CCA) energy detection (ED) threshold
+     dBm_u m_ccaSensitivityThreshold; //!< Clear channel assessment (CCA) modulation and coding rate
+                                      //!< sensitivity threshold
++    bool m_deferToUnsupportedPpdu; //!< Whether to declare CCA busy for the duration of a PPDU
++                                   //!< whose format is not supported (legacy L-SIG deferral)
+ 
+     dB_u m_txGain;                     //!< Transmission gain
+     dB_u m_rxGain;                     //!< Reception gain

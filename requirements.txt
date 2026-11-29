@@ -1,0 +1,9 @@
+# Python 3.11. Versions pinned to the environment the study was run with.
+# Analysis and plotting
+numpy==2.4.6
+pandas==3.1.1
+matplotlib==3.11.2
+scipy==1.17.1
+# Build tools for ns-3 (used by scripts/setup_ns3.sh)
+cmake==4.4.5
+ninja==1.13.2

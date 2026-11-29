@@ -1,0 +1,40 @@
+# Local Python environment (recreate with: python3 -m venv .venv && pip install -r requirements.txt)
+.venv/
+
+# ns-3.49 source and build tree (recreate with: scripts/setup_ns3.sh)
+/ns-3.49/
+/ns-3.49.tar.bz2
+/ns-3.49.tar.bz2.part
+/.ns3-setup.*/
+
+# Build and run logs
+*.log
+
+# OS / Python clutter
+.DS_Store
+__pycache__/
+*.pyc
+
+# Duplicate project bundle made for another tool
+/CS268_WiFi6_SpatialReuse_ProjectContext/
+/CS268_WiFi6_SpatialReuse_ProjectContext.zip
+
+# Slide-deck sources (to be replaced by an exported PDF in docs/)
+/slides/
+
+# Large video binaries and their source project
+/video/
+
+# Course research-plan PDF
+/CS268_EndTermResearchPlan_Kunal_Vishwesh.pdf
+
+# Local Claude Code settings
+.claude/
+
+# Generated outputs and supporting artifacts (kept locally)
+/results/
+/figures/
+/validation/
+/literature/
+/explainer/
+/docs/
